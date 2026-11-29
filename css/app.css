@@ -407,3 +407,6 @@ fieldset select{margin-top:2px}
 .con details{margin:6px 0 12px}.con details summary{cursor:pointer;color:var(--teal);font-weight:500;min-height:36px;display:flex;align-items:center}
 .con details .bars{margin-top:8px}
 .av.lg{display:inline-grid;place-items:center;border-radius:50%;border:0;width:48px;height:48px}
+
+.cloud-box{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--tint);display:flex;flex-direction:column;gap:8px;text-align:left}
+.cloud-line{display:flex;align-items:center;gap:4px;justify-content:center}

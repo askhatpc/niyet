@@ -34,6 +34,7 @@ UI.vLock = () => {
         <details class="forgot"><summary>${esc(t('forgotPw'))}</summary><p class="muted small">${esc(t('forgotPwB'))}</p></details>
       </form>` : ''}
       <div class="row center"><button class="btn ghost" data-act="addProfile">${I('plus')}${esc(t('addProfile'))}</button>${store.hasAdmin() ? `<button class="btn ghost" data-act="adminOpen">${I('shield')}${esc(t('adminConsole'))}</button>` : ''}</div>
+      ${UI.cloudBox()}
       ${UI.langSeg()}
       <p class="muted small">${I('shield', 'ic-s')}${esc(t('lockNote'))}</p>
     </div></section>`;
@@ -88,6 +89,7 @@ UI.vWelcome = () => `<section class="page welcome">
     <p class="muted">${esc(t('welcomeB'))}</p>
     ${UI.langSeg()}
     ${C.ok ? '' : `<p class="err">${esc(t('noCrypto'))}</p>`}
+    ${UI.cloudBox()}
     <form id="wf" class="wf" novalidate>
       <label class="fld"><span>${esc(t('yourName'))} *</span><input name="name" maxlength="40" required autocomplete="username" placeholder="${esc(t('yourNamePh'))}"><em class="err" data-err="name"></em></label>
       ${UI.pwField('pw', t('profilePw'), { note: t('profilePwNote') + ' ' + t('adminSees') })}
@@ -301,4 +303,32 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = Date.now();
   else if (hiddenAt && shouldLock() && Date.now() - hiddenAt > limit()) goLock(store.core.active);
 });
+})();
+
+/* ---------- Google sign-in for sync (only on the standalone site) ---------- */
+(() => {
+const UI = App.UI, t = UI.t, esc = UI.esc, I = UI.icon, A = UI.A;
+UI.cloudBox = () => {
+  const c = App.cloud; if (!c) return '';
+  const u = c.user();
+  if (u) return `<p class="muted small cloud-line">${I('cloud', 'ic-s')}${esc(t('signedInAs', { e: u.email || u.displayName || '' }))}</p>`;
+  return `<div class="cloud-box"><p class="small">${esc(t('haveAccount'))}</p><button class="btn soft wide" data-act="cloudIn">${I('cloud')}${esc(t('signInGoogle'))}</button></div>`;
+};
+UI.cloudPref = () => {
+  const c = App.cloud; if (!c) return '';
+  const u = c.user();
+  return u ? `<div class="pref"><div><b>${esc(t('signedInAs', { e: u.email || '' }))}</b></div><button class="btn ghost" data-act="cloudOut">${esc(t('signOut'))}</button></div>`
+    : `<div class="pref"><div><b>${esc(t('signInGoogle'))}</b><p class="muted small">${esc(t('syncLocalWeb'))}</p></div><button class="btn primary" data-act="cloudIn">${I('cloud')}${esc(t('signIn'))}</button></div>`;
+};
+A.cloudIn = async el => {
+  if (el) el.disabled = true;
+  try { UI.flushNote && UI.flushNote(); await App.store.persist(); await App.cloud.signIn(); }
+  catch (e) { if (el) el.disabled = false; if (!(e && e.code === 'auth/popup-closed-by-user')) UI.toast(t('signInFail')); }
+};
+A.cloudOut = async () => {
+  if (!await UI.confirm(t('signOutT'), t('signOutB'), { ok: t('signOut') })) return;
+  await App.store.persist();
+  try { localStorage.removeItem('nur-tracker.v1'); } catch (e) { }
+  await App.cloud.signOut();
+};
 })();

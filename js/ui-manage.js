@@ -272,7 +272,8 @@ UI.afterWelcome = () => {
 UI.vPrefs = (p) => {
   const s = store.settings();
   const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => `<button class="${String(s[key]) === String(v) ? 'on' : ''}" data-act="setPref" data-k="${key}" data-v="${v}" aria-pressed="${String(s[key]) === String(v)}">${esc(l)}</button>`).join('')}</div>`;
-  const stx = { saved: t('syncSaved'), saving: t('syncSaving'), local: t('syncLocal'), offline: t('syncOffline'), error: t('syncError') }[store.status];
+  const web = !!App.cloud;
+  const stx = { saved: t(web ? 'syncSavedWeb' : 'syncSaved'), saving: t('syncSaving'), local: t(web ? 'syncLocalWeb' : 'syncLocal'), offline: t('syncOffline'), error: t('syncError') }[store.status];
   return `<section class="page prefs">
     <div class="page-h"><div><h1>${esc(t('nav_preferences'))}</h1></div></div>
     <div class="card"><h2>${esc(t('appearance'))}</h2>
@@ -289,6 +290,7 @@ UI.vPrefs = (p) => {
       <div class="pref"><div><b>${esc(t('dailyGoal'))} · ${esc(p.name)}: ${p.goal || 60}%</b><p class="muted small">${esc(t('goalNote'))}</p></div><button class="btn soft" data-act="editProfile" data-id="${p.id}">${esc(t('change'))}</button></div>
     </div>
     <div class="card"><h2>${esc(t('syncTitle'))}</h2>
+      ${UI.cloudPref ? UI.cloudPref() : ''}
       <div class="pref"><div>${UI.statusHTML()}<p class="muted small">${esc(stx)}</p></div>${store.status === 'offline' || store.status === 'error' ? `<button class="btn soft" data-act="retrySync">${esc(t('retry'))}</button>` : ''}</div>
     </div>
     <div class="card"><h2>${esc(t('yourData'))}</h2><p class="muted small">${esc(t('yourDataB', { n: p.name }))}</p>

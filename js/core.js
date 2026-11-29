@@ -552,7 +552,21 @@ store.init = async function () {
     const remote = {};
     snap.docs.forEach(d => { if (d.exists) remote[d.id] = d.data(); });
     let changed = false;
+    // the first time this device syncs with this account, keep profiles that exist only here
+    const firstKey = 'nur-synced-' + id; let first = false;
+    try { first = !localStorage.getItem(firstKey); } catch (e) { }
+    const localCore = clone(store.sealed.core || null);
     if (remote.core && await applyRemote('core', clone(remote.core))) changed = true;
+    if (first && remote.core && localCore && localCore.profiles) {
+      let added = false;
+      [localCore, remote.core].forEach(src => Object.keys(src.profiles || {}).forEach(pid => {
+        if (store.core.profiles[pid]) return;
+        store.core.profiles[pid] = clone(src.profiles[pid]); store.core.order.push(pid); added = true;
+      }));
+      if (!store.core.admin && localCore.admin) store.core.admin = clone(localCore.admin);
+      if (added) { store.core.u = Date.now(); mark('core'); changed = true; }
+    }
+    try { localStorage.setItem(firstKey, '1'); } catch (e) { }
     for (const [k, data] of Object.entries(remote)) { if (k !== 'core' && await applyRemote(k, clone(data))) changed = true; }
     if (!remote.core || (store.core.u || 0) > (remote.core.u || 0)) { if (store.profiles().length || remote.core) store.dirty.add('core'); }
     Object.keys(store.months).forEach(k => { if (!remote[k] || (store.months[k].u || 0) > (remote[k].u || 0)) store.dirty.add(k); });
